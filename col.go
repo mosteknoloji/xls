@@ -1,6 +1,7 @@
 package xls
 
 import (
+	"encoding/binary"
 	"fmt"
 	"math"
 	"strconv"
@@ -183,8 +184,27 @@ type FormulaCol struct {
 	Bts []byte
 }
 
+func (c *FormulaCol) Row() uint16 {
+	return c.Header.RowB
+}
+
+func (c *FormulaCol) FirstCol() uint16 {
+	return c.Header.FirstColB
+}
+
+func (c *FormulaCol) LastCol() uint16 {
+	return c.Header.FirstColB
+}
+
 func (c *FormulaCol) String(wb *WorkBook) []string {
-	return []string{"FormulaCol"}
+	// BIFF8: if bytes 6-7 are not 0xFFFF, Result is an IEEE 754 float64
+	if c.Header.Result[6] != 0xFF || c.Header.Result[7] != 0xFF {
+		bits := binary.LittleEndian.Uint64(c.Header.Result[:])
+		val := math.Float64frombits(bits)
+		return []string{strconv.FormatFloat(val, 'f', -1, 64)}
+	}
+	// String/bool/error formula results need different handling
+	return []string{""}
 }
 
 type RkCol struct {
